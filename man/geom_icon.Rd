@@ -158,6 +158,15 @@ ones.
 Learn more about setting these aesthetics in \code{vignette("ggplot2-specs")}.
 }
 
+\section{Saving plots}{
+
+Icons are drawn as fills without a border. R's cairo-based \code{\link[grDevices:png]{grDevices::png()}}
+device (the default on Linux) doesn't antialias borderless fills, so icons
+saved with it have jagged edges. Use the ragg device instead (e.g.
+\code{ggplot2::ggsave(..., device = ragg::agg_png)}, or \code{dev = "ragg_png"} in
+knitr chunk options), or save to a vector format such as PDF or SVG.
+}
+
 \examples{
 library(ggplot2)
 

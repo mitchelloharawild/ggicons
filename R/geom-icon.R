@@ -24,6 +24,13 @@
 #' `stroke`/`linewidth` don't apply: icons are filled shapes, not framed
 #' ones.
 #'
+#' @section Saving plots:
+#' Icons are drawn as fills without a border. R's cairo-based [grDevices::png()]
+#' device (the default on Linux) doesn't antialias borderless fills, so icons
+#' saved with it have jagged edges. Use the ragg device instead (e.g.
+#' `ggplot2::ggsave(..., device = ragg::agg_png)`, or `dev = "ragg_png"` in
+#' knitr chunk options), or save to a vector format such as PDF or SVG.
+#'
 #' @eval ggplot2:::rd_aesthetics("geom", "icon")
 #' @inheritParams ggplot2::geom_point
 #' @param size.unit The unit in which the `size` aesthetic is interpreted,
