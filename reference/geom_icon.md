@@ -207,6 +207,15 @@ aesthetics:
 Learn more about setting these aesthetics in
 [`vignette("ggplot2-specs")`](https://ggplot2.tidyverse.org/articles/ggplot2-specs.html).
 
+## Saving plots
+
+Icons are drawn as fills without a border. R's cairo-based
+[`grDevices::png()`](https://rdrr.io/r/grDevices/png.html) device (the
+default on Linux) doesn't antialias borderless fills, so icons saved
+with it have jagged edges. Use the ragg device instead (e.g.
+`ggplot2::ggsave(..., device = ragg::agg_png)`, or `dev = "ragg_png"` in
+knitr chunk options), or save to a vector format such as PDF or SVG.
+
 ## See also
 
 [`draw_key_icon()`](https://pkg.mitchelloharawild.com/ggicons/reference/draw_key_icon.md),
@@ -226,8 +235,4 @@ df <- data.frame(
 )
 ggplot(df, aes(x, y, icon = icon)) +
   geom_icon(size = 10, colour = "steelblue")
-#> Error in geom_icon(size = 10, colour = "steelblue"): Problem while converting geom to grob.
-#> ℹ Error occurred in the 1st layer.
-#> Caused by error in `loadNamespace()`:
-#> ! there is no package called ‘grImport2’
 ```

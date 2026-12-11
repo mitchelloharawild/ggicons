@@ -177,3 +177,13 @@ ggplot(commutes, aes(mode, value = count, icon = mode, colour = mode)) +
 Each icon stands for a fixed amount (here, 20 commuters);
 [`guide_pictogram()`](https://pkg.mitchelloharawild.com/ggicons/reference/guide_pictogram.md)
 spells this ratio out in the legend automatically.
+
+## Saving plots
+
+Icons are filled shapes without a border. R’s cairo-based
+[`png()`](https://rdrr.io/r/grDevices/png.html) device (the default on
+Linux) doesn’t antialias borderless fills, so icons saved with it have
+jagged edges. For smooth icons, use the [ragg](https://ragg.r-lib.org)
+device, e.g. `ggsave(..., device = ragg::agg_png)` or
+`knitr::opts_chunk$set(dev = "ragg_png")` in R Markdown, or save to a
+vector format such as PDF or SVG.
