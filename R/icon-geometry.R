@@ -1,5 +1,8 @@
-# Caches flattened path geometry per icon: local x/y coordinates, id.lengths grouping, and fill rule.
-# Runs pictureGrob() once per unique icon and caches its raw coordinates, instead of recomputing per row.
+# Caches each icon's normalised path geometry: local (still-curved) subpaths and a fill
+# rule, in a coordinate system centred on and scaled to the icon's own bounding box.
+# Runs once per unique icon and caches it, instead of recomputing per row. Curves are kept
+# as cubic Beziers rather than flattened here - that only happens at draw time, once the
+# real render resolution is known (see icon-bezier.R and makeContent.iconpath()).
 icon_geometry_cache <- new.env(parent = emptyenv())
 
 get_icon_geometry <- function(path) {
@@ -18,19 +21,14 @@ get_icon_geometry <- function(path) {
 }
 
 build_icon_geometry <- function(path) {
-  pic <- get_icon_converted(path)
-  if (is.null(pic)) {
+  shapes <- get_icon_converted(path)
+  # NULL here means build_icon_converted() already warned (a parse failure, not merely an
+  # icon with nothing fillable); don't warn a second time.
+  if (is.null(shapes)) {
     return(NULL)
   }
 
-  # No padding, same aspect-ratio handling as a normal draw. Colour is applied later per row, not baked in here.
-  g <- grImport2::pictureGrob(
-    pic,
-    x = 0.5, y = 0.5, width = 1, height = 1,
-    default.units = "npc", expansion = 0, distort = FALSE, gpFUN = identity
-  )
-
-  shapes <- collect_picpaths(g)
+  shapes <- Filter(function(s) length(s$subpaths) > 0, shapes)
   if (length(shapes) == 0) {
     cli::cli_warn(c(
       "Icon at {.file {path}} has no fillable path data.",
@@ -39,7 +37,7 @@ build_icon_geometry <- function(path) {
     return(NULL)
   }
 
-  rules <- unique(vapply(shapes, function(s) s$rule, character(1)))
+  rules <- unique(vapply(shapes, `[[`, character(1), "rule"))
   if (length(rules) > 1) {
     cli::cli_warn(c(
       "Icon at {.file {path}} mixes multiple path fill rules.",
@@ -48,35 +46,65 @@ build_icon_geometry <- function(path) {
     return(NULL)
   }
 
-  # The icon's viewBox bounds, pre-flipped to convert SVG's y-down coordinates into grid's y-up convention.
-  xr <- pic@summary@xscale
-  yr <- pic@summary@yscale
+  bbox <- icon_bbox(shapes)
+  scale <- max(bbox$xr[2] - bbox$xr[1], bbox$yr[2] - bbox$yr[1])
+  x_mid <- mean(bbox$xr)
+  y_mid <- mean(bbox$yr)
 
-  x <- unlist(lapply(shapes, `[[`, "x"))
-  y <- unlist(lapply(shapes, `[[`, "y"))
-  # id.lengths is NULL for a single-subpath shape; fill it in explicitly before concatenating.
-  id.lengths <- unlist(lapply(shapes, function(s) s$id.lengths %||% length(s$x)))
+  norm_x <- function(x) (x - x_mid) / scale
+  # Flips SVG's y-down coordinates into grid's y-up convention.
+  norm_y <- function(y) (y_mid - y) / scale
 
-  scale <- max(xr[2] - xr[1], yr[1] - yr[2])
-  x_mid <- (xr[1] + xr[2]) / 2
-  y_mid <- (yr[1] + yr[2]) / 2
+  subpaths <- list()
+  for (shape in shapes) {
+    for (sp in shape$subpaths) {
+      segs <- lapply(sp$segs, function(seg) {
+        if (seg$type == "L") {
+          list(type = "L", x = norm_x(seg$x), y = norm_y(seg$y))
+        } else {
+          list(
+            type = "C",
+            x1 = norm_x(seg$x1), y1 = norm_y(seg$y1),
+            x2 = norm_x(seg$x2), y2 = norm_y(seg$y2),
+            x = norm_x(seg$x), y = norm_y(seg$y)
+          )
+        }
+      })
+      subpaths[[length(subpaths) + 1]] <- list(x0 = norm_x(sp$x0), y0 = norm_y(sp$y0), segs = segs)
+    }
+  }
 
-  list(
-    x = (x - x_mid) / scale,
-    y = (y_mid - y) / scale,
-    id.lengths = id.lengths,
-    rule = rules
-  )
+  list(subpaths = subpaths, rule = rules)
 }
 
-# Depth-first walk collecting every picPath grob, the fill-region primitive for an SVG path element.
-collect_picpaths <- function(grob, out = list()) {
-  if (inherits(grob, "picPath")) {
-    out[[length(out) + 1]] <- grob
+# The exact bounding box of every shape's subpaths, in raw (un-normalised) SVG coordinates.
+# Curves can bulge past their endpoints, so their extremes (not just the endpoints) are
+# included via cubic_extent_1d() - using only anchor points would under-scale icons whose
+# curves reach further than their line segments do (e.g. a circle).
+icon_bbox <- function(shapes) {
+  xs <- list()
+  ys <- list()
+
+  for (shape in shapes) {
+    for (sp in shape$subpaths) {
+      px <- sp$x0
+      py <- sp$y0
+      xs[[length(xs) + 1]] <- px
+      ys[[length(ys) + 1]] <- py
+
+      for (seg in sp$segs) {
+        if (seg$type == "L") {
+          xs[[length(xs) + 1]] <- seg$x
+          ys[[length(ys) + 1]] <- seg$y
+        } else {
+          xs[[length(xs) + 1]] <- cubic_extent_1d(px, seg$x1, seg$x2, seg$x)
+          ys[[length(ys) + 1]] <- cubic_extent_1d(py, seg$y1, seg$y2, seg$y)
+        }
+        px <- seg$x
+        py <- seg$y
+      }
+    }
   }
-  children <- tryCatch(grid::childNames(grob), error = function(e) character())
-  for (child_name in children) {
-    out <- collect_picpaths(grid::getGrob(grob, child_name), out)
-  }
-  out
+
+  list(xr = range(unlist(xs)), yr = range(unlist(ys)))
 }

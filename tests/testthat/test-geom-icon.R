@@ -82,12 +82,12 @@ test_that("icons keep equal x/y physical extents in a non-square viewport", {
   grid::pushViewport(grid::viewport(width = grid::unit(200, "mm"), height = grid::unit(50, "mm")))
   on.exit(grid::popViewport())
 
+  square_path <- icons::icon_path(shapes$square)[[1]]
   ip <- iconpath_grob(
-    local_x = c(-0.5, 0.5, 0.5, -0.5),
-    local_y = c(-0.5, -0.5, 0.5, 0.5),
-    pos_x = rep(0.5, 4), pos_y = rep(0.5, 4),
-    size = rep(10, 4), size.unit = "mm",
-    id.lengths = 4, pathId.lengths = 4, rule = "winding",
+    path = square_path, angle = 0,
+    pos_x = 0.5, pos_y = 0.5,
+    size = 10, size.unit = "mm",
+    rule = "winding",
     gp = grid::gpar(fill = "black")
   )
 
