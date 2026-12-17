@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# ggicons
+# ggicons <a href="https://pkg.mitchelloharawild.com/ggicons/"><img src="man/figures/logo.svg" align="right" height="139" alt="ggicons website" /></a>
 
 <!-- badges: start -->
 

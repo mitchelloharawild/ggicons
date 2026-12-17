@@ -14,7 +14,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# ggicons
+# ggicons <a href="https://pkg.mitchelloharawild.com/ggicons/"><img src="man/figures/logo.svg" align="right" height="139" alt="ggicons website" /></a>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/mitchelloharawild/ggicons/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mitchelloharawild/ggicons/actions/workflows/R-CMD-check.yaml)
