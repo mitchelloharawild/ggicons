@@ -1,5 +1,12 @@
 url: https://pkg.mitchelloharawild.com/ggicons/
 template:
+  opengraph:
+    image:
+      src: pkgdown/social-card.png
+      alt: "The ggicons hex sticker"
+    twitter:
+      creator: "@mitchoharawild"
+      card: summary
   bootstrap: 5
 
 reference:
